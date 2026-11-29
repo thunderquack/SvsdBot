@@ -11,26 +11,23 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0     
         
     - name: Set up .NET
-      uses: actions/setup-dotnet@v2
+      uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: '8.x'
-
-    - name: Install GitVersion
-      run: dotnet tool install --global GitVersion.Tool
+        global-json-file: global.json
 
     - name: Build
-      run: dotnet build
+      run: dotnet build SvsdBot.slnx -c Release
 
     - name: Run tests
-      run: dotnet test --no-build --collect:"XPlat Code Coverage"
+      run: dotnet test SvsdBot.slnx -c Release --no-build --collect:"XPlat Code Coverage"
 
     - name: Install ReportGenerator
-      run: dotnet tool install --global dotnet-reportgenerator-globaltool
+      run: dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.1
 
     - name: Generate Code Coverage Report
       run: reportgenerator -reports:**/coverage.cobertura.xml -targetdir:coverage -reporttypes:Html
@@ -49,7 +46,7 @@ jobs:
         thresholds: '90 95'
 
     - name: Upload coverage report
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v7
       with:
         name: coverage-report
         path: coverage

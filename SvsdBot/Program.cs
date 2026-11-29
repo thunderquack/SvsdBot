@@ -1,7 +1,9 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Telegram.Bot;
 
 namespace SvsdBot
 {
@@ -38,6 +40,8 @@ namespace SvsdBot
                 .ConfigureServices((context, services) =>
                 {
                     services.Configure<BotConfiguration>(context.Configuration.GetSection("BotConfiguration"));
+                    services.AddSingleton<ITelegramBotClient>(provider =>
+                        new TelegramBotClient(provider.GetRequiredService<IOptions<BotConfiguration>>().Value.BotToken));
                     services.AddHostedService<BotHostedService>();
                 })
                 .ConfigureLogging(logging =>

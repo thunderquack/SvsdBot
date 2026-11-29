@@ -1,6 +1,5 @@
-﻿using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
@@ -12,48 +11,20 @@ namespace SvsdBot
     /// <summary>
     /// Hosted service for the bot.
     /// </summary>
-    public class BotHostedService(IOptions<BotConfiguration> botConfig, ILogger<BotHostedService> logger) : IHostedService
+    public class BotHostedService(ITelegramBotClient botClient, ILogger<BotHostedService> logger) : BackgroundService
     {
         private readonly ILogger<BotHostedService> logger = logger;
-        private readonly BotConfiguration botConfig = botConfig.Value;
         private readonly BotTextGenerator botTextGenerator = new();
-        private ITelegramBotClient botClient;
-
-        /// <summary>
-        /// Starts service.
-        /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Task.</returns>
-        public Task StartAsync(CancellationToken cancellationToken)
-        {
-            this.botClient = new TelegramBotClient(this.botConfig.BotToken);
-
-            var receiverOptions = new ReceiverOptions
-            {
-                AllowedUpdates = Array.Empty<UpdateType>(),
-                ThrowPendingUpdates = true,
-            };
-
-            this.botClient.StartReceiving(
-                this.HandleUpdateAsync,
-                this.HandleErrorAsync,
-                receiverOptions,
-                cancellationToken);
-
-            this.logger.LogInformation("Telegram Bot started receiving messages.");
-
-            return Task.CompletedTask;
-        }
 
         /// <summary>
         /// Stops the service.
         /// </summary>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Task.</returns>
-        public Task StopAsync(CancellationToken cancellationToken)
+        public override Task StopAsync(CancellationToken cancellationToken)
         {
             this.logger.LogInformation("Telegram Bot stopping.");
-            return Task.CompletedTask;
+            return base.StopAsync(cancellationToken);
         }
 
         /// <summary>
@@ -97,7 +68,7 @@ namespace SvsdBot
                             },
                         };
 
-                        await botClient.AnswerInlineQueryAsync(id, results, cancellationToken: cancellationToken);
+                        await botClient.AnswerInlineQuery(id, results, cancellationToken: cancellationToken);
                     }
                 }
             }
@@ -118,6 +89,27 @@ namespace SvsdBot
         {
             logger.LogError(exception, "Error received from Telegram Bot");
             return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Runs Telegram polling until the host stops.
+        /// </summary>
+        /// <param name="stoppingToken">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            var receiverOptions = new ReceiverOptions
+            {
+                AllowedUpdates = Array.Empty<UpdateType>(),
+            };
+
+            await botClient.DeleteWebhook(dropPendingUpdates: true, cancellationToken: stoppingToken);
+            this.logger.LogInformation("Telegram Bot started receiving messages.");
+            await botClient.ReceiveAsync(
+                this.HandleUpdateAsync,
+                this.HandleErrorAsync,
+                receiverOptions,
+                stoppingToken);
         }
     }
 }

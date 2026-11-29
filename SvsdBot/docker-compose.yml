@@ -1,10 +1,8 @@
-version: "3.7"
-
 services:
     svsdbot:
         build: .
-        cap_add:
-         - ALL
+        environment:
+          - BotConfiguration__BotToken
         restart: always
         container_name: "svsdbot"
         hostname: svsdbot

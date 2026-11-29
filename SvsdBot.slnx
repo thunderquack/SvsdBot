@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".github/workflows/pr.yml" />
+    <File Path="Directory.Packages.props" />
+    <File Path="GitVersion.yml" />
+  </Folder>
+  <Project Path="SvsdBot.Tests/SvsdBot.Tests.csproj" />
+  <Project Path="SvsdBot/SvsdBot.csproj" />
+</Solution>
