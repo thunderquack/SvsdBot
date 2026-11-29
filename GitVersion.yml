@@ -2,7 +2,7 @@ calculation:
   branches:
     master:
       increment: Patch
-      label: ''
+      label: ci
       regex: master
     develop:
       increment: Patch
