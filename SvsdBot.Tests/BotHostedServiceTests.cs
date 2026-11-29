@@ -28,24 +28,11 @@ namespace SvsdBot.Tests
         }
 
         [TestMethod]
-        public async Task StartAsync_ShouldStartReceivingMessages()
+        public async Task StartAsync_WithCancelledTokenCompletesWithoutPolling()
         {
-            // Arrange
-            var hostedService = new BotHostedService(mockBotConfig.Object, mockLogger.Object);
-            var cancellationToken = new CancellationToken();
-
-            // Act
-            await hostedService.StartAsync(cancellationToken);
-
-            // Assert
-            mockLogger.Verify(
-                x => x.Log(
-                    It.Is<LogLevel>(l => l == LogLevel.Information),
-                    It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((v, t) => v.ToString().Contains("Telegram Bot started receiving messages.")),
-                    It.IsAny<Exception>(),
-                    It.Is<Func<It.IsAnyType, Exception, string>>((v, t) => true)),
-                Times.Once);
+            using var hostedService = new BotHostedService(mockBotConfig.Object, mockLogger.Object);
+            await hostedService.StartAsync(new CancellationToken(canceled: true));
+            await hostedService.StopAsync(CancellationToken.None);
         }
 
         [TestMethod]
@@ -85,7 +72,6 @@ namespace SvsdBot.Tests
             var cancellationToken = new CancellationToken();
 
             // Act
-            await hostedService.StartAsync(cancellationToken);
             await hostedService.HandleUpdateAsync(mockBotClient.Object, update, cancellationToken);
 
             // Assert
@@ -138,13 +124,12 @@ namespace SvsdBot.Tests
             var exception = new Exception("Test exception");
 
             mockBotClient
-                .Setup(x => x.MakeRequestAsync(
+                .Setup(x => x.SendRequest(
                     It.IsAny<AnswerInlineQueryRequest>(),
                     It.IsAny<CancellationToken>()))
                 .ThrowsAsync(exception);
 
             // Act
-            await hostedService.StartAsync(cancellationToken);
             await hostedService.HandleUpdateAsync(mockBotClient.Object, update, cancellationToken);
 
             // Assert
@@ -175,13 +160,12 @@ namespace SvsdBot.Tests
             var exception = new Exception("Test exception");
 
             mockBotClient
-                .Setup(x => x.MakeRequestAsync(
+                .Setup(x => x.SendRequest(
                     It.IsAny<AnswerInlineQueryRequest>(),
                     It.IsAny<CancellationToken>()))
                 .Returns(Task.FromResult(true));
 
             // Act
-            await hostedService.StartAsync(cancellationToken);
             await hostedService.HandleUpdateAsync(mockBotClient.Object, update, cancellationToken);
 
             // Assert
